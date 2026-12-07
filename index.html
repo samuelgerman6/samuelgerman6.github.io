@@ -753,7 +753,7 @@ I also care about teaching and mathematical exposition; I served for a year on t
 
         <p class="paper-links">
           <a href="https://arxiv.org/abs/2609.28023">arXiv</a>
-          <a id="overview-link" href="?open=lettericity" data-route="lettericity-hardness-proof/video-overview" target="_self"
+          <a id="overview-link" href="lettericity-hardness-proof/video-overview" target="_self"
              aria-haspopup="dialog" aria-controls="overview-dialog">Video Overview</a>
         </p>
 
@@ -1037,37 +1037,16 @@ My contribution to this paper was proving that four-stage robust optimization wi
       // Keep media paths anchored to the homepage when the public URL changes.
       const local = location.protocol === "file:";
       const home = new URL("./", location.href);
-      const route = link.dataset.route;
+      const route = link.getAttribute("href");
       document.querySelector("base").href = home.href;
       const landing = new URL(location.href);
       const fromShortcut = landing.searchParams.get("open") === "lettericity";
       if (fromShortcut) landing.searchParams.delete("open");
       landing.hash = "";
-      // The homepage itself can always open the video, even in a one-file deployment.
-      const fallback = new URL("?open=lettericity", local ? landing : home);
-      const clean = new URL(route, home);
-      link.href = fallback.href;
-
-      async function verifyPublicLink() {
-        if (local) return;
-        try {
-          // Test what a new visitor would request, including any directory redirect.
-          // An unrelated HTML page returned with status 200 is not a valid shortcut.
-          const response = await fetch(clean.href, { cache: "no-cache", mode: "same-origin" });
-          if (!response.ok) return;
-          const html = await response.text();
-          const head = html.split(/<\/head>/i, 1)[0];
-          if (!head.includes('<meta name="lettericity-shortcut" content="1">') ||
-              !head.includes('location.replace(home.href)')) return;
-          link.href = clean.href;
-          if (dialog.open && new URL(location.href).searchParams.get("open") === "lettericity") {
-            history.replaceState(history.state, "", clean.href);
-          }
-        } catch {
-          // Offline, missing route, or blocked request: keep the homepage link.
-          link.href = fallback.href;
-        }
-      }
+      // Opening an HTML file directly requires a URL that names the actual file.
+      const overview = local ? new URL(landing.href) : new URL(route, home);
+      if (local) overview.searchParams.set("open", "lettericity");
+      link.href = overview.href;
 
       function changeAddress(url, push) {
         try {
@@ -1086,10 +1065,11 @@ My contribution to this paper was proving that four-stage robust optimization wi
       function syncOverview() {
         // Accept either previous bookmark, then show only the new address.
         if (location.hash === "#lettericity-video" || location.hash === "#/" + route) {
-          if (!changeAddress(link.href, false)) return;
+          if (!changeAddress(overview.href, false)) return;
         }
-        const open = new URL(location.href).searchParams.get("open") === "lettericity" ||
-          (!local && location.pathname === clean.pathname);
+        const open = local
+          ? new URL(location.href).searchParams.get("open") === "lettericity"
+          : location.pathname === overview.pathname;
         if (open) {
           if (!dialog.open) dialog.showModal();
           // No video requests until a visitor opens the overview.
@@ -1106,7 +1086,7 @@ My contribution to this paper was proving that four-stage robust optimization wi
       link.addEventListener("click", event => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        if (!changeAddress(link.href, true)) return;
+        if (!changeAddress(overview.href, true)) return;
         syncOverview();
         // A shared URL opens paused. Only a deliberate click starts playback.
         video.play().catch(() => {}); // The Play button remains available if autoplay is blocked.
@@ -1409,8 +1389,8 @@ My contribution to this paper was proving that four-stage robust optimization wi
         error.querySelector("a").href = video.dataset.src;
         error.hidden = false;
       });
+      if (fromShortcut && !local) changeAddress(overview.href, false);
       syncOverview();
-      verifyPublicLink();
     })();
   </script>
 
