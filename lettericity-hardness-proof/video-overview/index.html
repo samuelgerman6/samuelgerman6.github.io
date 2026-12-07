@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="lettericity-shortcut" content="1">
+  <title>Lettericity Is NP-Complete — Video Overview</title>
+  <script>
+    // Return to the main page, retaining the project's directory if it has one.
+    const home = new URL(location.href);
+    const suffix = /lettericity-hardness-proof\/video-overview(?:\/index\.html|\/)?$/;
+    if (suffix.test(home.pathname)) {
+      home.pathname = home.pathname.replace(suffix, "");
+      if (home.protocol === "file:") home.pathname += "index.html";
+      home.hash = "";
+      home.searchParams.set("open", "lettericity");
+      location.replace(home.href);
+    }
+  </script>
+</head>
+<body><a href="../../index.html">Samuel German — Research</a></body>
+</html>
