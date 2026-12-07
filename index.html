@@ -471,6 +471,124 @@
       #overview-dialog { width: min(96vw, max(350px, (100dvh - 112px) * 1.6)); }
       #overview-player { max-height: max(100px, 100dvh - 112px); }
     }
+    /* Only the video surface owns these controls. The dialog and its footer
+       retain their original sizing, spacing and keyboard behavior. */
+    #overview-stage {
+      position: relative;
+      background: #000;
+      color: #fff;
+      overflow: hidden;
+      line-height: 1;
+      color-scheme: dark;
+    }
+    #overview-stage:fullscreen { width: 100%; height: 100%; }
+    #overview-stage:-webkit-full-screen { width: 100%; height: 100%; }
+    #overview-stage:fullscreen video { height: 100%; max-height: none; }
+    #overview-stage:-webkit-full-screen video { height: 100%; max-height: none; }
+    #overview-stage [hidden] { display: none !important; }
+    #overview-stage .transport {
+      position: absolute;
+      inset: 0;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 0 12px 12px;
+      background: linear-gradient(transparent, rgb(0 0 0 / 85%)) bottom / 100% 120px no-repeat;
+      transition: opacity 160ms;
+      font: 14px/1.2 Arial, sans-serif;
+      pointer-events: none;
+    }
+    #overview-stage .transport-row {
+      display: flex; align-items: center; pointer-events: auto;
+    }
+    #overview-stage.idle { cursor: none; }
+    #overview-stage.idle .transport { opacity: 0; }
+    #overview-stage.idle .transport * { pointer-events: none; }
+    #overview-stage button, #overview-stage a {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0; min-width: 40px; min-height: 40px;
+      border: 0; border-radius: 50%; color: white;
+      background: transparent; text-decoration: none;
+      cursor: pointer; font: inherit;
+    }
+    #overview-stage button:hover, #overview-stage a:hover { background: #ffffff26; }
+    #overview-stage :focus-visible { outline: 2px solid white; outline-offset: -2px; }
+    #overview-stage svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
+    #overview-clock {
+      margin: 0 auto 0 4px; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    #overview-stage input[type="range"] {
+      display: block; width: calc(100% - 8px); height: 20px;
+      margin: 0 4px; padding: 0; border: 0;
+      appearance: none; cursor: pointer; pointer-events: auto;
+      background: linear-gradient(to right, white 0 var(--progress, 0%),
+        #ffffff8a var(--progress, 0%) var(--loaded, 0%), #ffffff4d 0)
+        center / 100% 4px no-repeat;
+    }
+    #overview-stage input::-webkit-slider-thumb {
+      appearance: none; width: 12px; height: 12px; background: white; border-radius: 50%;
+    }
+    #overview-stage input::-moz-range-thumb {
+      width: 12px; height: 12px; background: white; border: 0; border-radius: 50%;
+    }
+    #overview-stage .volume { display: flex; align-items: center; }
+    #overview-stage #overview-volume { width: 0; margin: 0; opacity: 0; }
+    @media (min-width: 540px) and (min-height: 430px) {
+      #overview-stage .volume:is(:hover, :focus-within) #overview-volume {
+        width: 70px; margin: 0 8px 0 0; opacity: 1;
+      }
+    }
+    @media (max-width: 539px), (max-height: 429px) {
+      #overview-stage .transport { padding: 0 4px 5px; font-size: 12px; background-size: 100% 86px; }
+      #overview-stage .transport-row button { min-width: 34px; min-height: 36px; }
+      #overview-stage #overview-volume { display: none; }
+      #overview-stage #overview-scrub { width: calc(100% - 20px); margin: 0 10px; }
+    }
+    #overview-options {
+      position: absolute;
+      right: 4px;
+      bottom: 28px;
+      width: min(200px, 100% - 8px);
+      max-height: calc(100% - 32px);
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: 0;
+      border-radius: 2px;
+      background: #fff;
+      color: #000;
+      color-scheme: light;
+      font: 400 12px/1.2 Arial, sans-serif;
+      box-shadow: 0 2px 10px #0004;
+      pointer-events: auto;
+    }
+    #overview-stage #overview-options :is(button, a) {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 16px;
+      width: 100%;
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: 0;
+      font: inherit;
+      text-align: left;
+      color: inherit;
+      background: white;
+    }
+    #overview-stage #overview-options svg { width: 24px; height: 24px; flex: none; }
+    #overview-stage #overview-options :is(button, a):hover,
+    #overview-stage #overview-options:not(:has(:hover)) :is(button, a):focus,
+    #overview-stage #overview-options :is(button, a):focus-visible { background: #e0e0e0; }
+    #overview-stage #overview-options :focus-visible { outline: 0; }
+    #overview-stage #overview-speed-back {
+      position: sticky;
+      top: 0;
+      border-bottom: 1px solid #ddd;
+    }
+    #overview-stage #overview-rates button { min-height: 40px; }
+    #overview-rates [aria-pressed="false"] svg { visibility: hidden; }
+    @media (prefers-reduced-motion: reduce) {
+      #overview-stage .transport { transition: none; }
+    }
   </style>
 <!--
 
@@ -635,7 +753,7 @@ I also care about teaching and mathematical exposition; I served for a year on t
 
         <p class="paper-links">
           <a href="https://arxiv.org/abs/2609.28023">arXiv</a>
-          <a id="overview-link" href="#lettericity-video" target="_self"
+          <a id="overview-link" href="lettericity-hardness-proof/video-overview" target="_self"
              aria-haspopup="dialog" aria-controls="overview-dialog">Video Overview</a>
         </p>
 
@@ -790,10 +908,101 @@ My contribution to this paper was proving that four-stage robust optimization wi
       </button>
     </header>
     <!-- Replace lettericity.mp4 beside index.html to update the recording.
-         For a new filename, change only data-src. Keep #lettericity-video stable. -->
-    <video id="overview-player" data-src="lettericity.mp4" controls playsinline autofocus tabindex="0"
+         For a new filename, change only data-src. Keep the public link unchanged. -->
+    <div id="overview-stage">
+      <video id="overview-player" data-src="lettericity.mp4" controls playsinline autofocus tabindex="0"
            preload="metadata" aria-label="Lettericity Is NP-Complete video overview"
            aria-keyshortcuts="ArrowLeft ArrowRight"></video>
+      <div class="transport" hidden>
+        <div class="transport-row">
+          <button id="overview-toggle" type="button" aria-label="Play" title="Play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <span id="overview-clock">0:00</span>
+          <div class="volume">
+            <button id="overview-mute" type="button" aria-label="Mute" title="Mute">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9z"/><path id="overview-waves"/></svg>
+            </button>
+            <input id="overview-volume" type="range" aria-label="Volume" min="0" max="1" step="0.01" value="1">
+          </div>
+          <button id="overview-fullscreen" type="button" aria-label="Full screen" title="Full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
+          </button>
+          <button id="overview-more" type="button" aria-label="More options" title="More options"
+                  aria-expanded="false" aria-controls="overview-options">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+            </svg>
+          </button>
+        </div>
+        <input id="overview-scrub" type="range" aria-label="Playback position" min="0" max="1" step="any" value="0">
+        <div id="overview-options" role="group" aria-label="Video options" hidden>
+          <div id="overview-actions">
+            <a id="overview-download" target="_self" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+              </svg>
+              Download
+            </a>
+            <button id="overview-speed" type="button" aria-controls="overview-speeds" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 7.5v9l6-4.5z"/>
+                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt"
+                      d="M13 3.06a9 9 0 0 1 0 17.88M11 20.94A9 9 0 0 1 6.4 19.05M5 17.66A9 9 0 0 1 3.06 13M3.06 11A9 9 0 0 1 5 6.34M6.4 4.95A9 9 0 0 1 11 3.06"/>
+              </svg>
+              Playback speed
+            </button>
+            <button id="overview-pip" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="2"/>
+                <path d="M11 11h8v6h-8z"/>
+              </svg>
+              Picture in picture
+            </button>
+          </div>
+          <div id="overview-speeds" hidden>
+            <button type="button" id="overview-speed-back" aria-label="Back to video options">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.42-1.41L7.83 13H20z"/></svg>
+              Playback speed
+            </button>
+            <div id="overview-rates" role="group" aria-label="Playback speed">
+              <button type="button" data-rate="0.25" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                0.25
+              </button>
+              <button type="button" data-rate="0.5" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                0.5
+              </button>
+              <button type="button" data-rate="0.75" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                0.75
+              </button>
+              <button type="button" data-rate="1" aria-pressed="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                Normal
+              </button>
+              <button type="button" data-rate="1.25" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                1.25
+              </button>
+              <button type="button" data-rate="1.5" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                1.5
+              </button>
+              <button type="button" data-rate="1.75" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                1.75
+              </button>
+              <button type="button" data-rate="2" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                2
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <p id="overview-error" role="alert" hidden>
       The video could not be played here. <a>Open the MP4 directly</a>.
     </p>
@@ -825,8 +1034,43 @@ My contribution to this paper was proving that four-stage robust optimization wi
       const label = copy.querySelector("span");
       let copyTimer;
 
+      // Keep media paths anchored to the homepage when the public URL changes.
+      const local = location.protocol === "file:";
+      const home = new URL("./", location.href);
+      const route = link.getAttribute("href");
+      document.querySelector("base").href = home.href;
+      const landing = new URL(location.href);
+      const fromShortcut = landing.searchParams.get("open") === "lettericity";
+      if (fromShortcut) landing.searchParams.delete("open");
+      landing.hash = "";
+      // Opening an HTML file directly requires a URL that names the actual file.
+      const overview = local ? new URL(landing.href) : new URL(route, home);
+      if (local) overview.searchParams.set("open", "lettericity");
+      link.href = overview.href;
+
+      function changeAddress(url, push) {
+        try {
+          if (push) history.pushState({ openedOverview: true }, "", url);
+          else history.replaceState(null, "", url);
+          return true;
+        } catch (error) {
+          // Some browsers require a real navigation for a local query change.
+          if (!local) throw error;
+          if (push) location.assign(url);
+          else location.replace(url);
+          return false;
+        }
+      }
+
       function syncOverview() {
-        if (location.hash === link.hash) {
+        // Accept either previous bookmark, then show only the new address.
+        if (location.hash === "#lettericity-video" || location.hash === "#/" + route) {
+          if (!changeAddress(overview.href, false)) return;
+        }
+        const open = local
+          ? new URL(location.href).searchParams.get("open") === "lettericity"
+          : location.pathname === overview.pathname;
+        if (open) {
           if (!dialog.open) dialog.showModal();
           // No video requests until a visitor opens the overview.
           if (!video.hasAttribute("src") || video.error) {
@@ -842,10 +1086,10 @@ My contribution to this paper was proving that four-stage robust optimization wi
       link.addEventListener("click", event => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        history.pushState({ openedOverview: true }, "", link.hash);
+        if (!changeAddress(overview.href, true)) return;
         syncOverview();
         // A shared URL opens paused. Only a deliberate click starts playback.
-        video.play().catch(() => {}); // Native Play remains available if autoplay is blocked.
+        video.play().catch(() => {}); // The Play button remains available if autoplay is blocked.
       });
       window.addEventListener("popstate", syncOverview);
       window.addEventListener("hashchange", syncOverview);
@@ -856,7 +1100,7 @@ My contribution to this paper was proving that four-stage robust optimization wi
           history.back();
         } else {
           // Arrived via the shared URL. Stay on this page at the paper.
-          history.replaceState(history.state, "", location.pathname + location.search);
+          if (!changeAddress(landing.href, false)) return;
           syncOverview();
           link.closest("article").scrollIntoView({ block: "center" });
           link.focus({ preventScroll: true });
@@ -874,16 +1118,257 @@ My contribution to this paper was proving that four-stage robust optimization wi
             event.clientY < box.top || event.clientY > box.bottom) closeOverview();
       });
 
+      // Keep the icon independent of buffering and seeking. A jump only writes
+      // currentTime, so it never turns Pause into Play or vice versa.
+      const stage = document.getElementById("overview-stage");
+      const controls = stage.querySelector(".transport");
+      const control = name => document.getElementById("overview-" + name);
+      const toggle = control("toggle");
+      const scrub = control("scrub");
+      const clock = control("clock");
+      const volume = control("volume");
+      const mute = control("mute");
+      const full = control("fullscreen");
+      const options = control("options");
+      const more = control("more");
+      const speed = control("speed");
+      const pip = control("pip");
+      let hideTimer;
+
+      function nameButton(button, action) {
+        button.title = action;
+        button.setAttribute("aria-label", action);
+      }
+      function showControls() {
+        clearTimeout(hideTimer);
+        stage.classList.remove("idle");
+        if (!video.paused && options.hidden) {
+          hideTimer = setTimeout(() => {
+            if (video.paused || !options.hidden || controls.matches(":hover") ||
+                controls.querySelector(":focus-visible")) return;
+            stage.classList.add("idle");
+          }, 2600);
+        }
+      }
+      function updatePlayback() {
+        const playing = !video.paused && !video.ended;
+        nameButton(toggle, playing ? "Pause" : "Play");
+        toggle.querySelector("path").setAttribute("d", playing
+          ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M8 5v14l11-7z");
+        showControls();
+      }
+      function togglePlayback() {
+        if (video.paused || video.ended) video.play().catch(updatePlayback);
+        else video.pause();
+      }
+      for (const event of ["play", "pause", "ended", "emptied"]) {
+        video.addEventListener(event, updatePlayback);
+      }
+      toggle.addEventListener("click", togglePlayback);
+      video.addEventListener("click", event => {
+        if (!options.hidden) return;
+        if (event.pointerType === "touch" && stage.classList.contains("idle")) showControls();
+        else togglePlayback();
+      });
+      stage.addEventListener("pointermove", showControls);
+      stage.addEventListener("pointerleave", showControls);
+      stage.addEventListener("focusin", showControls);
+      controls.addEventListener("pointerleave", showControls);
+      controls.addEventListener("focusout", showControls);
+
+      function timestamp(seconds) {
+        const n = Math.floor(seconds);
+        const two = value => String(value).padStart(2, "0");
+        const minutes = Math.floor(n / 60);
+        return (n >= 3600 ? Math.floor(n / 3600) + ":" + two(minutes % 60) : minutes)
+          + ":" + two(n % 60);
+      }
+      function updateTime() {
+        const duration = video.duration;
+        const ready = Number.isFinite(duration) && duration > 0;
+        const time = video.currentTime;
+        const display = timestamp(time) + (ready ? " / " + timestamp(duration) : "");
+        if (clock.textContent !== display) clock.textContent = display;
+        scrub.disabled = !ready;
+        scrub.max = ready ? duration : 1;
+        scrub.value = time;
+        scrub.setAttribute("aria-valuetext", display);
+        scrub.style.setProperty("--progress", (ready ? time / duration * 100 : 0) + "%");
+        let loaded = time;
+        if (ready) {
+          for (let i = 0; i < video.buffered.length; ++i) {
+            if (video.buffered.start(i) <= time && video.buffered.end(i) >= time) {
+              loaded = video.buffered.end(i);
+              break;
+            }
+          }
+        }
+        scrub.style.setProperty("--loaded", (ready ? loaded / duration * 100 : 0) + "%");
+      }
+      for (const event of ["timeupdate", "durationchange", "progress", "seeking", "seeked"]) {
+        video.addEventListener(event, updateTime);
+      }
+      scrub.addEventListener("input", () => { video.currentTime = Number(scrub.value); });
+      function updateVolume() {
+        const silent = video.muted || video.volume === 0;
+        nameButton(mute, silent ? "Unmute" : "Mute");
+        volume.value = silent ? 0 : video.volume;
+        volume.style.setProperty("--progress", volume.value * 100 + "%");
+        control("waves").setAttribute("d", silent
+          ? "M15 8l3 3 3-3 1 1-3 3 3 3-1 1-3-3-3 3-1-1 3-3-3-3z"
+          : "M14 8a4.5 4.5 0 0 1 0 8zM14 3v2a7.2 7.2 0 0 1 0 14v2a9.2 9.2 0 0 0 0-18z");
+      }
+      mute.addEventListener("click", () => {
+        if (!video.volume) { video.volume = 1; video.muted = false; }
+        else video.muted = !video.muted;
+      });
+      volume.addEventListener("input", () => {
+        video.volume = Number(volume.value);
+        video.muted = false;
+      });
+      video.addEventListener("volumechange", updateVolume);
+
+      function isFull() {
+        return (document.fullscreenElement || document.webkitFullscreenElement) === stage;
+      }
+      function updateFull() {
+        nameButton(full, isFull() ? "Exit full screen" : "Full screen");
+        full.querySelector("path").setAttribute("d", isFull()
+          ? "M3 8h5V3h2v7H3zm11-5h2v5h5v2h-7zM3 14h7v7H8v-5H3zm11 0h7v2h-5v5h-2z"
+          : "M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z");
+        showControls();
+      }
+      async function toggleFull() {
+        try {
+          if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+          else if (stage.requestFullscreen || stage.webkitRequestFullscreen) {
+            await (stage.requestFullscreen || stage.webkitRequestFullscreen).call(stage);
+          } else video.webkitEnterFullscreen?.();
+        } catch { showControls(); }
+      }
+      full.hidden = !(stage.requestFullscreen || stage.webkitRequestFullscreen || video.webkitEnterFullscreen);
+      full.addEventListener("click", toggleFull);
+      video.addEventListener("dblclick", toggleFull);
+      document.addEventListener("fullscreenchange", updateFull);
+      document.addEventListener("webkitfullscreenchange", updateFull);
+
+      const actions = control("actions");
+      const speeds = control("speeds");
+      const speedBack = control("speed-back");
+      const download = control("download");
+      const rateButtons = [...control("rates").querySelectorAll("[data-rate]")];
+
+      function markRate() {
+        for (const button of rateButtons) {
+          button.setAttribute("aria-pressed", String(Number(button.dataset.rate) === video.playbackRate));
+        }
+      }
+      function showRates(open) {
+        actions.hidden = open;
+        speeds.hidden = !open;
+        speed.setAttribute("aria-expanded", String(open));
+        options.scrollTop = 0;
+        if (open) {
+          markRate();
+          const current = rateButtons.find(button => button.getAttribute("aria-pressed") === "true");
+          (current || speedBack).focus();
+        } else {
+          speed.focus({ preventScroll: true });
+        }
+      }
+      function showOptions(open) {
+        actions.hidden = false;
+        speeds.hidden = true;
+        speed.setAttribute("aria-expanded", "false");
+        options.hidden = !open;
+        more.setAttribute("aria-expanded", String(open));
+        options.scrollTop = 0;
+        if (open) download.focus({ preventScroll: true });
+        showControls();
+      }
+      more.addEventListener("click", () => showOptions(options.hidden));
+      dialog.addEventListener("click", event => {
+        if (!options.hidden && !more.contains(event.target) && !options.contains(event.target)) showOptions(false);
+      });
+      dialog.addEventListener("close", () => showOptions(false));
+      download.href = video.dataset.src;
+      download.addEventListener("click", () => showOptions(false));
+      speed.addEventListener("click", () => showRates(true));
+      speedBack.addEventListener("click", () => showRates(false));
+      for (const button of rateButtons) {
+        button.addEventListener("click", () => {
+          video.playbackRate = Number(button.dataset.rate);
+          markRate();
+          showOptions(false);
+          more.focus();
+        });
+      }
+      video.addEventListener("ratechange", markRate);
+      options.addEventListener("keydown", event => {
+        if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+        if (event.key === "ArrowRight" && event.target === speed) {
+          event.preventDefault();
+          showRates(true);
+        } else if (event.key === "ArrowLeft" && !speeds.hidden) {
+          event.preventDefault();
+          showRates(false);
+        } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          event.preventDefault();
+          const items = speeds.hidden
+            ? [download, speed, pip].filter(item => !item.hidden)
+            : [speedBack, ...rateButtons];
+          const offset = event.key === "ArrowDown" ? 1 : -1;
+          items[(items.indexOf(event.target) + offset + items.length) % items.length].focus();
+        }
+      });
+      pip.hidden = !(document.pictureInPictureEnabled && video.requestPictureInPicture);
+      pip.addEventListener("click", async () => {
+        showOptions(false);
+        try {
+          if (document.pictureInPictureElement === video) await document.exitPictureInPicture();
+          else await video.requestPictureInPicture();
+        } catch { showControls(); }
+      });
+      stage.addEventListener("keydown", event => {
+        if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+        showControls();
+        if (event.key === "Escape" && !options.hidden) {
+          event.preventDefault();
+          if (!speeds.hidden) showRates(false);
+          else {
+            showOptions(false);
+            more.focus();
+          }
+        }
+        if (event.target !== video) return;
+        if (event.key === " " || event.key === "Enter") {
+          event.preventDefault();
+          if (!event.repeat) togglePlayback();
+        } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          event.preventDefault();
+          video.volume = Math.min(1, Math.max(0, video.volume + (event.key === "ArrowUp" ? 0.05 : -0.05)));
+          video.muted = false;
+        }
+      });
+      updatePlayback();
+      updateTime();
+      updateVolume();
+      updateFull();
+      controls.hidden = false;
+      video.controls = false;
+
       function skip(seconds) {
         if (!Number.isFinite(video.duration)) return;
+        showControls();
         video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
       }
       for (const button of dialog.querySelectorAll("[data-skip]")) {
         button.addEventListener("click", () => skip(Number(button.dataset.skip)));
       }
-      // Capture before the browser's video controls can apply a second seek.
+      // Handle the shortcut once, including when the timeline has focus.
       window.addEventListener("keydown", event => {
         if (!dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (options.contains(event.target) || event.target === volume) return;
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
         event.stopPropagation();
@@ -904,6 +1389,7 @@ My contribution to this paper was proving that four-stage robust optimization wi
         error.querySelector("a").href = video.dataset.src;
         error.hidden = false;
       });
+      if (fromShortcut && !local) changeAddress(overview.href, false);
       syncOverview();
     })();
   </script>
