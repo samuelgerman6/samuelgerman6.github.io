@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Samuel German</title>
+  <script>
+    // GitHub Pages shows this file for any address on the site that does not exist.
+    // An address taken from a PDF can lose a hyphen at a line break or pick up
+    // punctuation that followed it, so send such an address where it was meant to go:
+    // anything that mentions the video goes to the video overview, the rest to the homepage.
+    (function () {
+      var video = "/lettericity-hardness-proof/video-overview/";
+      var path = location.pathname;
+      try { path = decodeURIComponent(path); } catch (e) {}
+      path = path.toLowerCase();
+      var target = /lettericity|video|overview/.test(path) ? video : "/";
+      if (location.pathname !== target) location.replace(target);
+    })();
+  </script>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 3em auto; max-width: 34em; padding: 0 1em; color: #111; }
+    a { color: #0056b3; }
+  </style>
+</head>
+<body>
+  <p>That address did not open. These do:</p>
+  <p><a href="/lettericity-hardness-proof/video-overview/">Video overview of &ldquo;Lettericity Is NP-Complete&rdquo;</a></p>
+  <p><a href="/">Samuel German&rsquo;s homepage</a></p>
+</body>
+</html>
