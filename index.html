@@ -256,6 +256,38 @@
       line-height: var(--main-heading-line-height);
     }
 
+    .page-heading {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45em;
+    }
+
+    .page-heading .heading-section {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45em;
+      white-space: nowrap;
+    }
+
+    .page-heading .heading-divider {
+      display: inline-block;
+      height: 1.1em;
+      width: 2px;
+      background-color: #777777;
+      flex-shrink: 0;
+    }
+
+    .page-heading .heading-baseline {
+      display: inline-block;
+      width: 0;
+      height: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      vertical-align: baseline;
+    }
+
    .research-lines {
   display: flex;
   flex-direction: column;
@@ -841,7 +873,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </aside>
 
     <main>
-      <h2>Samuel German | Research</h2>
+      <h2 class="page-heading">
+        <span class="heading-text heading-name">Samuel German<span class="heading-baseline" aria-hidden="true"></span></span>
+        <span class="heading-section">
+          <span class="heading-divider" aria-hidden="true"></span>
+          <span class="heading-text heading-label">Research<span class="heading-baseline" aria-hidden="true"></span></span>
+        </span>
+      </h2>
 
     
 
@@ -1548,6 +1586,102 @@ My contribution to this paper was proving that four-stage robust optimization wi
       audio.currentTime = 0;
       audio.play();
     }
+  </script>
+  <script id="heading-divider-alignment">
+    (() => {
+      const heading = document.querySelector(".page-heading");
+      if (!heading) return;
+      const divider = heading.querySelector(".heading-divider");
+      const name = heading.querySelector(".heading-name");
+      const label = heading.querySelector(".heading-label");
+      const context = document.createElement("canvas").getContext("2d");
+      if (!divider || !name || !label || !context) return;
+    
+      function glyphBounds(element, scale) {
+        const marker = element.querySelector(".heading-baseline");
+        const textNode = [...element.childNodes].find(node => node.nodeType === Node.TEXT_NODE);
+        if (!marker || !textNode) return null;
+    
+        const range = document.createRange();
+        range.selectNodeContents(textNode);
+        const lines = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0);
+        // A single baseline cannot describe a name that has wrapped onto two lines.
+        if (!lines.length || lines.some(rect => Math.abs(rect.top - lines[0].top) > 0.5 * scale)) return null;
+    
+        const style = getComputedStyle(element);
+        context.font = style.font || `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        context.textBaseline = "alphabetic";
+        context.textAlign = "left";
+        context.direction = style.direction;
+        for (const property of ["fontKerning", "fontStretch", "fontVariantCaps", "letterSpacing", "wordSpacing", "textRendering"]) {
+          if (!(property in context) || !style[property]) continue;
+          let value = style[property];
+          if ((property === "letterSpacing" || property === "wordSpacing") && value === "normal") value = "0px";
+          if (property === "fontStretch" && value === "100%") value = "normal";
+          context[property] = value;
+        }
+    
+        const text = textNode.textContent.replace(/\s+/g, " ").trim();
+        const metrics = context.measureText(text);
+        const ascent = metrics.actualBoundingBoxAscent;
+        const descent = metrics.actualBoundingBoxDescent;
+        if (!Number.isFinite(ascent) || !Number.isFinite(descent)) return null;
+    
+        const baseline = marker.getBoundingClientRect().top;
+        const box = element.getBoundingClientRect();
+        return {
+          top: baseline - ascent * scale,
+          bottom: baseline + descent * scale,
+          rowTop: box.top,
+          rowBottom: box.bottom
+        };
+      }
+    
+      function alignDivider() {
+        // Always measure its original position so repeated updates cannot accumulate.
+        divider.style.transform = "none";
+        const box = divider.getBoundingClientRect();
+        const height = parseFloat(getComputedStyle(divider).height);
+        if (!(height > 0) || !(box.height > 0)) return;
+        // Canvas metrics are local CSS lengths; DOM rectangles also include CSS zoom.
+        const scale = box.height / height;
+        const labelBounds = glyphBounds(label, scale);
+        if (!labelBounds) return;
+    
+        let top = labelBounds.top;
+        let bottom = labelBounds.bottom;
+        const nameBounds = glyphBounds(name, scale);
+        if (nameBounds && Math.min(nameBounds.rowBottom, labelBounds.rowBottom) >
+            Math.max(nameBounds.rowTop, labelBounds.rowTop)) {
+          top = Math.min(top, nameBounds.top);
+          bottom = Math.max(bottom, nameBounds.bottom);
+        }
+        // When the heading wraps, the divider follows Research on its own row.
+        const midpoint = (top + bottom) / 2;
+        const offset = (midpoint - (box.top + box.height / 2)) / scale;
+        divider.style.transform = `translateY(calc(${offset}px + 0.02em))`;
+      }
+    
+      let frame = 0;
+      function scheduleAlignment() {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          alignDivider();
+        });
+      }
+    
+      alignDivider();
+      if ("ResizeObserver" in window) {
+        const observer = new ResizeObserver(scheduleAlignment);
+        for (const element of [heading, name, label, divider]) observer.observe(element);
+      }
+      window.addEventListener("resize", scheduleAlignment);
+      if (document.fonts) {
+        document.fonts.ready.then(scheduleAlignment);
+        document.fonts.addEventListener("loadingdone", scheduleAlignment);
+      }
+    })();
   </script>
 </body>
 </html>
