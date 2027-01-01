@@ -1058,13 +1058,10 @@ My contribution to this paper was proving that four-stage robust optimization wi
          
         </p>
 
-        <p class="paper-summary">
-       Introduces layer-based width parameters for the Path Avoiding Forbidden Pairs problem via both the union digraph
-  \(G \cup \mathcal{F}\) and the input graph \(G\), and proves a sharp union-digraph contrast:
-  bounded BFS-width of the union digraph together with the maximum, over all BFS-layer cuts, of the minimum of the number of distinct heads of backward arcs crossing the cut and the number of distinct tails of those same arcs yields an FPT algorithm, whereas bounded BFS-width of the union digraph alone remains \(\mathsf{NP}\text{-}\)hard already at width \(2\).
+        <p class="paper-summary"> Gives the first known tractable cases of the Path Avoiding Forbidden Pairs problem (PAFP) that do not restrict the forbidden-pair set while still allowing for exponentially many shortest \(s\)-\(t\) paths. Introduces new layer-based width parameters for PAFP to do so (BFS-width and exact-length width): gives a polynomial-time algorithm when the input graph to PAFP is a DAG with exact-length width at most \(2\) and, when the input graph has BFS-width at most \(2\) and is a DAG, an FPT algorithm parameterized by the number of its backward arcs; additionally shows that both of these results are tight in the sense that if their width-parameters were increased to \(3\), the resulting regime would be \(\mathsf{NP}\text{-}\)complete.
 
 <br><br>
-  On the input-graph side, it gives the first tractability regimes for PAFP which do not restrict the forbidden pair set while still allowing for an exponential amount of  \(s\)-\(t\) paths, including giving an FPT algorithm when the input graph has BFS-width at most \(2\) and the number of its backward arcs are bounded, and a polynomial-time algorithm when the input graph has exact-length width \(2\); both of these results are tight in the sense that if their width-parameters were increased to \(3\), the resulting regime would be \(\mathsf{NP}\text{-}\)hard.
+Also proves a contrast pertaining to the union digraph \(G \cup \mathcal F\): gives an FPT algorithm parameterized by the BFS-width of the union digraph together with the maximum, over all BFS-layer cuts, of the minimum of the number of distinct heads of backward arcs crossing the cut and the number of distinct tails of those same arcs; yet also proves that PAFP is \(\mathsf{NP}\text{-}\)complete even when the union digraph is a DAG of BFS-width at most \(2\), showing that hardness persists even in this ultra-thin, ladder-like regime where a shortest-path exploration has at most two choices at every level.
 
 
 
